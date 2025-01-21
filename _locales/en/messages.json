@@ -1,0 +1,93 @@
+{
+   "localization": {
+      "message": "en"
+   },
+   "app_description": {
+      "message": "Add Search Options to Context Menu"
+   },
+
+   "opt_btn_save_settings": {
+      "message": "Save"
+   },
+   "opt_btn_save_settings_process": {
+      "message": "Saving..."
+   },
+   "opt_btn_save_settings_processed": {
+      "message": "Saved!"
+   },
+
+   "opt_legend_settings_transfer": {
+      "message": "Settings transfer:"
+   },
+   "opt_btn_import_settings": {
+      "message": "Import"
+   },
+   "opt_prompt_import_settings": {
+      "message": "Not access in pop-up!\nOpen setting page?"
+   },
+   "opt_alert_import_successfully": {
+      "message": "Settings imported successfully!"
+   },
+   "opt_btn_export_settings": {
+      "message": "Export"
+   },
+   "opt_btn_reset_settings": {
+      "message": "Erase"
+   },
+   "opt_prompt_reset_settings": {
+      "message": "It is advised to backup your current settings before continuing.\nDelete all settings?"
+   },
+
+
+   "opt_tab_settings": {
+      "message": "Tab settings:"
+   },
+   "opt_tab_settings_state": {
+      "message": "Enable"
+   },
+   "opt_tab_settings_no_submenu": {
+      "message": "Without submenu"
+   },
+   "opt_tab_settings_open_all": {
+      "message": "Open all"
+   },
+   "opt_tab_settings_type": {
+      "message": "Context type"
+   },
+
+   "opt_row_newtab_tooltip": {
+      "message": "Create new tab"
+   },
+   "opt_tab_rename_tooltip": {
+      "message": "Click to rename tab"
+   },
+   "opt_tab_remove_tooltip": {
+      "message": "Delete tab"
+   },
+   "opt_tab_remove_confirm": {
+      "message": "Delete this tab?"
+   },
+
+   "opt_row_desc": {
+      "message": "Menu item"
+   },
+   "opt_row_url": {
+      "message": "URL"
+   },
+   "opt_row_enable_tooltip": {
+      "message": "ON/OFF"
+   },
+   "opt_row_remove": {
+      "message": "❌"
+   },
+   "opt_row_remove_tooltip": {
+      "message": "Remove"
+   },
+
+   "context_menu_search": {
+      "message": "Search \"%s\""
+   },
+   "context_menu_settings": {
+      "message": "Settings"
+   }
+}
