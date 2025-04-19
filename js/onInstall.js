@@ -1,5 +1,5 @@
 browser.runtime.onInstalled.addListener(details => {
-   browser.storage.sync.get(null, storage => {
+   browser.storage.sync.get(null, async storage => {
       const manifest = browser.runtime.getManifest();
       console.debug(`app ${details.reason} ${details.previousVersion} to ` + manifest.version);
 
@@ -99,13 +99,18 @@ browser.runtime.onInstalled.addListener(details => {
                      },
                      {
                         "active": true,
-                        "name": "Multi search",
+                        "name": "IQDB",
                         "url": "https://iqdb.org/?url=%s"
+                     },
+                     {
+                        "active": true,
+                        "name": "ImgOps",
+                        "url": "https://imgops.com/%s"
                      },
                   ],
                }
             ];
-            Storage.setParams(defaultSettings, storageMethod);
+            await Storage.set(defaultSettings);
             console.debug('Apply default configuration');
             createMenu(defaultSettings); // fix inconsistent startup
 
@@ -118,21 +123,6 @@ browser.runtime.onInstalled.addListener(details => {
          //    // notify(
          //    //    `Update installed!\n${manifest.name} has just been updated, please click here to visit the options menu & enable any new settings.`,
          //    // );
-
-         //    // updateKeyStorage
-         //    Storage.getParams(settings => {
-         //       const keyRenameTemplate = {
-         //          // 'oldKey': 'newKey',
-         //       };
-         //       for (const oldKey in settings) {
-         //          if (newKey = keyRenameTemplate[oldKey]) {
-         //             console.log(oldKey, '=>', newKey);
-         //             delete Object.assign(settings, { [newKey]: settings[oldKey] })[oldKey];
-         //          }
-         //       }
-         //       console.debug('new updated settings:', settings);
-         //       Storage.setParams(settings, 'sync');
-         //    }, 'sync');
 
          //    break;
       }

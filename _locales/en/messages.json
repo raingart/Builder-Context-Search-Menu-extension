@@ -35,7 +35,7 @@
       "message": "Erase"
    },
    "opt_prompt_reset_settings": {
-      "message": "It is advised to backup your current settings before continuing.\nDelete all settings?"
+      "message": "Backup recommended.\nDelete all settings?"
    },
 
 
@@ -78,14 +78,15 @@
       "message": "ON/OFF"
    },
    "opt_row_remove": {
-      "message": "❌"
+      "description": "https://en.wikipedia.org/wiki/X_mark",
+      "message": "🞪"
    },
    "opt_row_remove_tooltip": {
       "message": "Remove"
    },
 
    "context_menu_search": {
-      "message": "Search \"%s\""
+      "message": "Search in"
    },
    "context_menu_settings": {
       "message": "Settings"

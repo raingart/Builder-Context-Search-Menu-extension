@@ -71,11 +71,11 @@ const createElements = {
             close.setAttribute('tooltip', i18n('opt_tab_remove_tooltip'));
             close.setAttribute('flow', 'right');
             // close.title = i18n('opt_tab_remove_tooltip');
-            close.addEventListener('click', evt => {
+            close.addEventListener('click', async evt => {
                evt.preventDefault();
                if (confirm(i18n('opt_tab_remove_confirm'))) {
                   FormManager.storageData.splice(tabId, 1);
-                  // Storage.setParams(newSettings, storageMethod);
+                  // await Storage.set(newSettings);
                   main.updateHtmlElements({ unsave: true });
                }
             });
@@ -181,14 +181,14 @@ const createElements = {
 
          return container;
 
-         function createRowInput({ type = required(), name, value, placeholder, className, readonly }) {
+         function createRowInput({ type = required(), name, value, placeholder, className, disabled }) {
             const input = document.createElement('input');
             input.type = type;
             input.name = name;
             if (value) input.value = value;
             if (placeholder) input.placeholder = placeholder;
             if (className) input.className = className;
-            // if (readonly) input.setAttribute('readonly', true);
+            // if (disabled) input.setAttribute('disabled', true);
             return input;
          }
 
@@ -200,9 +200,9 @@ const createElements = {
             checkbox.name = 'active'; // Solution 1
             // checkbox.name = JSON.stringify([...patch_array, 'active']); // Solution 2
             // checkbox.setAttribute('tooltip', i18n('opt_row_enable_tooltip')); // not compatible with checkbox-css style
-            checkbox.addEventListener('change', () => {
-               urlInput.readOnly = nameInput.readOnly = !checkbox.checked;
-            });
+            // checkbox.addEventListener('change', () => {
+            //    urlInput.disabled = nameInput.disabled = !checkbox.checked;
+            // });
 
             return checkbox;
          }
@@ -331,69 +331,152 @@ const createElements = {
 };
 
 const FormManager = {
-   // Solution 1. with Sortable
-   saveOptions(form) {
-      let newSettings = [];
-      let lastTab;
+   // Solution 1. with Sortable use form.elements
+   // saveOptions(form) {
+   //    let newSettings = [];
+   //    let lastTab;
 
-      for (const element of form.elements) {
-         let { name, value } = element;
+   //    for (const element of form.elements) {
+   //       let { name, value } = element;
 
-         if (!value) continue; // skip empty input
-         if (name == 'tabs') continue; // ignore switch tabs
-         if (element.type === 'checkbox' && !element.checked) continue;
+   //       if (!value) continue; // skip empty input
+   //       if (name == 'tabs') continue; // ignore switch tabs
+   //       if (element.type === 'checkbox' && !element.checked) continue;
 
-         switch (value) {
-            case 'on': value = true; break;
-            // default: if (typeof value === 'string') value = value.trim();
-         }
+   //       switch (value) {
+   //          case 'on': value = true; break;
+   //          // default: if (typeof value === 'string') value = value.trim();
+   //       }
 
-         const tabName = document.querySelector(`[for="${element.closest('ul').id}"] #tab-name`).textContent;
+   //       const tabName = document.querySelector(`[for="${element.closest('ul').id}"] #tab-name`).textContent;
 
-         // new tab
-         if (tabName != lastTab) {
-            lastTab = tabName;
-            newSettings.push({
-               tab: tabName,
-               searchList: [],
+   //       // new tab
+   //       if (tabName != lastTab) {
+   //          lastTab = tabName;
+   //          newSettings.push({
+   //             tab: tabName,
+   //             searchList: [],
+   //          });
+   //       }
+
+   //       const row = element.closest('li');
+   //       const lastTabIdx = newSettings.length - 1;
+
+   //       // searchList
+   //       if (row) {
+   //          const itemsCount = newSettings[lastTabIdx].searchList.length;
+   //          const lastItemIdx = itemsCount - 1;
+   //          // new
+   //          if (!itemsCount || newSettings[lastTabIdx].searchList[lastItemIdx]?.hasOwnProperty(name)) {
+   //             newSettings[lastTabIdx].searchList.push({ [name]: value });
+   //          }
+   //          // add
+   //          else {
+   //             newSettings[lastTabIdx].searchList[lastItemIdx][name] = value;
+   //          }
+   //       }
+   //       // general
+   //       else {
+   //          newSettings[lastTabIdx][name] = value;
+   //       }
+
+   //    }
+
+   //    // return console.debug('newSettings', newSettings); // for test
+
+   //    FormManager.storageData = newSettings;
+   //    Storage.set(newSettings);
+
+   //    // notify background page
+   //    // browser.extension.sendMessage({ // manifest v2
+   //    browser.runtime.sendMessage({ // manifest v3
+   //       action: 'new-menu',
+   //       settings: newSettings
+   //    });
+   // },
+
+   // Solution 1.1. with Sortable use querySelector
+   // Inside FormManager
+   saveOptions() {
+      const newSettings = [];
+      const tabsContentContainer = document.body.querySelector('.tabs-content');
+
+      // 1. Find all tab content containers (e.g., <ul> elements with id starting "tab-")
+      const tabContainers = tabsContentContainer.querySelectorAll('ul[id^="tab-"]');
+
+      tabContainers.forEach(tabContainer => {
+         const tabId = tabContainer.id; // e.g., "tab-0", "tab-1"
+         const tabIndex = parseInt(tabId.split('-')[1], 10); // Extract index
+
+         // 2. Find the tab name from the associated <label>'s #tab-name element
+         // Adapt if label[for='...'] doesn't point correctly or #tab-name is different.
+         const tabName = document.querySelector(`label[for="${tabId}"] #tab-name`).textContent.trim();
+
+         const currentTabData = {
+            tab: tabName,
+            searchList: [],
+         };
+
+         // 3. Find all search rows (e.g., <li class='header'>) within the current tab container
+         const rows = tabContainer.querySelectorAll('li.header');
+
+         rows.forEach(row => {
+            // 4. For each row, find the inputs by specific class/name
+            const nameInput = row.querySelector('input[name="name"]');
+            const urlInput = row.querySelector('input[name="url"]');
+            const activeCheckbox = row.querySelector('input[type="checkbox"][name="active"]');
+
+            const nameValue = nameInput ? nameInput.value.trim() : '';
+            const urlValue = urlInput ? urlInput.value.trim() : '';
+            const isActive = activeCheckbox ? activeCheckbox.checked : false;
+
+            // Add the row only if name or URL has value (skips completely empty template rows)
+            if (nameValue || urlValue) {
+               currentTabData.searchList.push({
+                  name: nameValue,
+                  url: urlValue,
+                  active: isActive,
+               });
+            }
+         });
+
+         const settingsFieldset = tabContainer.querySelector('fieldset.tab-settings');
+         if (settingsFieldset) {
+            const settingInputs = settingsFieldset.querySelectorAll('input[name], select[name]');
+
+            settingInputs.forEach(element => {
+               const { name } = element;
+               let value;
+
+               if (element.type === 'checkbox') {
+                  value = element.checked;
+               }
+               else if (element.tagName === 'SELECT') {
+                  value = element.value;
+               }
+               else {
+                  value = element.value.trim();
+               }
+
+               currentTabData[name] = value;
             });
          }
-
-         const row = element.closest('li');
-         const lastTabIdx = newSettings.length - 1;
-
-         // searchList
-         if (row) {
-            const itemsCount = newSettings[lastTabIdx].searchList.length;
-            const lastItemIdx = itemsCount - 1;
-            // new
-            if (!itemsCount || newSettings[lastTabIdx].searchList[lastItemIdx]?.hasOwnProperty(name)) {
-               newSettings[lastTabIdx].searchList.push({ [name]: value });
-            }
-            // add
-            else {
-               newSettings[lastTabIdx].searchList[lastItemIdx][name] = value;
-            }
-         }
-         // general
          else {
-            newSettings[lastTabIdx][name] = value;
+            console.warn(`Settings fieldset with class 'tab-settings' not found within tab container #${tabId}. Tab settings will not be saved for this tab.`);
          }
 
-      }
+         newSettings[tabIndex] = currentTabData;
+      });
 
       // return console.debug('newSettings', newSettings); // for test
 
+      // Save the data and notify the background script
       FormManager.storageData = newSettings;
-
-      Storage.setParams(newSettings, storageMethod);
-
-      // notify background page
-      // browser.extension.sendMessage({ // manifest v2
-      browser.runtime.sendMessage({ // manifest v3
+      Storage.set(newSettings);
+      browser.runtime.sendMessage({
          action: 'new-menu',
          settings: newSettings
-      });
+      }).catch(err => console.error('Error sending new-menu message:', err)); // Added catch for sendMessage
    },
 
    // Solution 2. without Sortable
@@ -421,7 +504,7 @@ const FormManager = {
 
    //    FormManager.storageData = newSettings;
 
-   // Storage.setParams(newSettings, storageMethod);
+   // Storage.set(newSettings);
 
    //    // notify background page
    //    // browser.extension.sendMessage({ // manifest v2
@@ -468,29 +551,24 @@ const FormManager = {
 
    storageData: [],
 
-   init() {
+   async init() {
       this.registerEventListeners();
+      this.storageData = await Storage.get();
+      main.updateHtmlElements();
 
-      Storage.getParams(settings => {
-         console.debug('settings', settings);
-         this.storageData = settings;
-
-         main.updateHtmlElements();
-
-         // document.body.querySelectorAll('[contenteditable]')
-         document.body.querySelectorAll('#tab-name')
-            .forEach(el => {
-               // el.addEventListener('keydown', evt => (evt.code === 'Enter') && evt.preventDefault());
-               el.addEventListener('keydown', evt => {
-                  if (evt.code == 'Enter' || evt.code == 'Escape') {
-                     evt.preventDefault();
-                     el.toggleAttribute('contenteditable');
-                  }
-                  FormManager.unSaveAlert();
-               });
-               el.addEventListener('dblclick', () => el.toggleAttribute('contenteditable', true));
+      // document.body.querySelectorAll('[contenteditable]')
+      document.body.querySelectorAll('#tab-name')
+         .forEach(el => {
+            // el.addEventListener('keydown', evt => (evt.code === 'Enter') && evt.preventDefault());
+            el.addEventListener('keydown', evt => {
+               if (evt.code == 'Enter' || evt.code == 'Escape') {
+                  evt.preventDefault();
+                  el.toggleAttribute('contenteditable');
+               }
+               FormManager.unSaveAlert();
             });
-      }, storageMethod);
+            el.addEventListener('dblclick', () => el.toggleAttribute('contenteditable', true));
+         });
    },
 
    submitBtnAnimation: {
@@ -564,20 +642,19 @@ const FormManager = {
    },
 
    transfer() {
-      const manifest = browser.runtime.getManifest();
       // export setting
       document.getElementById('settings_export')
-         ?.addEventListener('click', () => {
-            Storage.getParams(user_settings => {
-               const d = document.createElement('a');
-               d.style.display = 'none';
-               d.setAttribute('download', `${(manifest.short_name || manifest.name).toLowerCase()}-backup.json`);
-               d.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(JSON.stringify(user_settings)));
-               document.body.append(d);
-               d.click();
-               console.debug('Settings file exported:', d.download);
-               document.body.removeChild(d);
-            }, storageMethod);
+         ?.addEventListener('click', async () => {
+            const { short_name, name } = browser.runtime.getManifest();
+            const currentSettings = await Storage.get();
+            const d = document.createElement('a');
+            d.style.display = 'none';
+            d.setAttribute('download', `${(short_name || name).toLowerCase()}-backup.json`);
+            d.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(JSON.stringify(currentSettings)));
+            document.body.append(d);
+            d.click();
+            console.debug('Settings file exported:', d.download);
+            document.body.removeChild(d);
          });
 
       // import setting
@@ -591,10 +668,10 @@ const FormManager = {
             f.addEventListener('change', ({ target }) => {
                if (f.files.length !== 1) return alert('file empty');
                const rdr = new FileReader();
-               rdr.addEventListener('load', () => {
+               rdr.addEventListener('load', async () => {
                   try {
                      const parsedData = JSON.parse(rdr.result);
-                     Storage.setParams(parsedData, storageMethod);
+                     await Storage.set(parsedData);
                      alert(i18n('opt_alert_import_successfully'));
                      location.reload();
                   } catch (err) {
@@ -611,9 +688,9 @@ const FormManager = {
 
       // reset setting
       document.getElementById('settings_reset')
-         ?.addEventListener('click', () => {
+         ?.addEventListener('click', async () => {
             if (confirm(i18n('opt_prompt_reset_settings'))) {
-               Storage.setParams([], storageMethod);
+               await Storage.set([]);
                location.reload();
             }
          });
@@ -663,7 +740,7 @@ const main = {
       }
 
       document.body.querySelectorAll('.tabs-content > ul')
-         .forEach((list, index) => {
+         .forEach((list, idx) => {
             Sortable.create(list, {
                handle: '.header',
                // handle: '.header::before', // doesn't work
@@ -674,7 +751,7 @@ const main = {
                direction: 'horizontal',
                dragoverBubble: false,
 
-               // onEnd: evt => {
+               // onEnd(evt) {
                //    // var itemEl = evt.item;  // dragged HTMLElement
                //    // evt.to;    // target list
                //    // evt.from;  // previous list

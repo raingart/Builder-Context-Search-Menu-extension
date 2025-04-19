@@ -2,7 +2,9 @@
    "manifest_version": 3,
    "name": "Expand Search Context Menu",
    "short_name": "Expanded Search",
+   "version": "0.1.1",
    "description": "__MSG_app_description__",
+   "author": "raingart",
    "default_locale": "en",
    "minimum_chrome_version": "88",
    "homepage_url": "https://github.com/raingart/Expand-Search-Context-Menu-extension",
@@ -12,8 +14,6 @@
          "strict_min_version": "74.0"
       }
    },
-   "version": "0.1",
-   "author": "raingart",
    "icons": {
       "16": "/icons/16.png",
       "48": "/icons/48.png",
