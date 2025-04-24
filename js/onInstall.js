@@ -37,7 +37,7 @@ browser.runtime.onInstalled.addListener(details => {
                         "active": true,
                         "name": "Chrome Webstore",
                         "url": "https://chrome.google.com/webstore/search/%s"
-                     }
+                     },
                   ],
                },
                {
@@ -57,9 +57,29 @@ browser.runtime.onInstalled.addListener(details => {
                      },
                      {
                         "active": true,
+                        "name": "ChatGPT search",
+                        "url": "https://chatgpt.com/?q=%s&temporary-chat=true"
+                     },
+                     {
+                        "active": false,
                         "name": "Morphic.sh",
                         "url": "https://morphic.sh/search?q=%s"
-                     }
+                     },
+                     {
+                        "active": false,
+                        "name": "Blackbox.ai",
+                        "url": "https://www.blackbox.ai/?q=%s"
+                     },
+                     {
+                        "active": false,
+                        "name": "Felo.ai",
+                        "url": "https://felo.ai/search?q=%s"
+                     },
+                     {
+                        "active": false,
+                        "name": "iAsk.ai",
+                        "url": "https://iask.ai/?q=%s"
+                     },
                   ],
                },
                {
@@ -69,7 +89,7 @@ browser.runtime.onInstalled.addListener(details => {
                         "active": true,
                         "name": "userscript",
                         "url": "https://www.userscript.zone/search?source=index&q=%s"
-                     }
+                     },
                   ],
                },
                {
@@ -84,7 +104,7 @@ browser.runtime.onInstalled.addListener(details => {
                         "active": true,
                         "name": "steamdb",
                         "url": "https://steamdb.info/search/?a=app&q=%s"
-                     }
+                     },
                   ],
                },
                {

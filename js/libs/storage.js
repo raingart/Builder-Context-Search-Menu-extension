@@ -1,33 +1,15 @@
-// const storageMethod = 'local';
-const storageMethod = 'sync';
-
-// const Storage = function () {
-//    const nameApp = browser.runtime.getManifest().short_name;
-//    let saveParams = {};
-
-//    return {
-//       setParams(x = required(), sync_type) {
-//          let storageArea = (sync_type == 'sync') ? browser.storage.sync : browser.storage.local;
-
-//          storageArea.clear();
-//          saveParams[nameApp] = x;
-//          storageArea.set(saveParams, () => browser.runtime.lastError && console.error(browser.runtime.lastError));
-//       },
-
-//       getParams(callback, sync_type, x) {
-//          let storageArea = (sync_type == 'sync') ? browser.storage.sync : browser.storage.local;
-
-//          storageArea.get(x, prefs => {
-//             let item = prefs[nameApp] && prefs[nameApp][prefs] ? prefs[nameApp][prefs] : prefs[nameApp] || prefs;
-//             browser.runtime.lastError ? console.debug(browser.runtime.lastError) : callback(item);
-//          })
-//       },
-//    }
-// }();
+const storageMethod = 'local';
+// const storageMethod = 'sync';
 
 const Storage = (() => {
    const STORAGE_KEY = browser.runtime.getManifest().short_name || 'defaultAppName';
 
+   /**
+    * Retrieves the storage area based on the provided type.
+    * @param {string} [storageType='local'] - The type of storage ('local' or 'sync').
+    * @returns {Object} The storage area object.
+    * @throws Will throw an error if the storage type is invalid.
+    */
    const getStorageArea = (storageType = 'local') => {
       const area = browser.storage[storageType];
       if (!area) {
@@ -38,38 +20,40 @@ const Storage = (() => {
       return area;
    };
 
-   return {
-      /**
-       * @param {any} data - Data to save.
-       * @returns {Promise<void>}
-       */
-      async set(data, storageType = storageMethod) {
-         if (data === undefined) {
-            return Promise.reject(new Error("Storage.set: Data is undefined."));
-         }
-         try {
-            await getStorageArea(storageType).set({ [STORAGE_KEY]: data });
-         } catch (error) {
-            console.error(`Storage.set Error (${storageType}):`, error?.message || error);
-            throw error;
-         }
-      },
-
-      /**
-       * @returns {Promise<any|undefined>} Resolves with data or undefined.
-       */
-      async get(storageType = storageMethod) {
-         try {
-            const result = await getStorageArea(storageType).get(STORAGE_KEY);
-            // If get succeeds, result[STORAGE_KEY] will exist if the key was found,
-            // otherwise result will be {} and result[STORAGE_KEY] will be undefined.
-            return result[STORAGE_KEY];
-         } catch (error) {
-            console.error(`Storage.get Error (${storageType}):`, error?.message || error);
-            throw error;
-         }
+   /**
+    * Saves data to the specified storage type.
+    * @param {any} data - The data to save.
+    * @param {string} [storageType='local'] - The type of storage ('local' or 'sync').
+    * @returns {Promise<void>}
+    */
+   const set = async (data, storageType = 'local') => {
+      if (data === undefined) {
+         return Promise.reject(new Error("Storage.set: Data is undefined."));
       }
-   }
+      try {
+         await getStorageArea(storageType).set({ [STORAGE_KEY]: data });
+      } catch (error) {
+         console.error(`Storage.set Error (${storageType}):`, error?.message || error);
+         throw error;
+      }
+   };
+
+   /**
+    * Retrieves data from the specified storage type.
+    * @param {string} [storageType='local'] - The type of storage ('local' or 'sync').
+    * @returns {Promise<any|undefined>} Resolves with the stored data or undefined if not found.
+    */
+   const get = async (storageType = 'local') => {
+      try {
+         const result = await getStorageArea(storageType).get(STORAGE_KEY);
+         return result[STORAGE_KEY];
+      } catch (error) {
+         console.error(`Storage.get Error (${storageType}):`, error?.message || error);
+         throw error;
+      }
+   };
+
+   return { set, get };
 })();
 
 browser.storage.onChanged.addListener((changes, namespace) => {

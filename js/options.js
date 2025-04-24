@@ -212,6 +212,7 @@ const createElements = {
             // btn.className = '';
             btn.textContent = i18n('opt_row_remove');
             btn.setAttribute('tooltip', i18n('opt_row_remove_tooltip'));
+            btn.setAttribute('flow', 'left');
             btn.addEventListener('click', evt => {
                evt.preventDefault();
                container.remove();
@@ -475,7 +476,7 @@ const FormManager = {
       Storage.set(newSettings);
       browser.runtime.sendMessage({
          action: 'new-menu',
-         settings: newSettings
+         options: newSettings
       }).catch(err => console.error('Error sending new-menu message:', err)); // Added catch for sendMessage
    },
 
@@ -750,6 +751,8 @@ const main = {
                animation: 150,
                direction: 'horizontal',
                dragoverBubble: false,
+               // ghostClass: "sortable-ghost",
+               // dragClass: "sortable-dragging"
 
                // onEnd(evt) {
                //    // var itemEl = evt.item;  // dragged HTMLElement

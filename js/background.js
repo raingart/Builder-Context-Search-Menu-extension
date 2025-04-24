@@ -13,10 +13,13 @@ const manifest = browser.runtime.getManifest();
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
    // console.debug('message.action', message.action, sender);
    // if (!sender.tab) return;
-   switch (message.action) {
+
+   const { action, options } = message;
+
+   switch (action) {
       case 'new-menu':
-         storageData = message.settings.filter(menuItem => menuItem.activeTab && menuItem.searchList.length) || [];
-         createMenu(message.settings);
+         storageData = options.filter(menuItem => menuItem.activeTab && menuItem.searchList.length) || [];
+         createMenu(options);
          break;
    }
 });
