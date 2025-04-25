@@ -4,7 +4,7 @@ importScripts(
    '/js/onInstall.js'
 );
 
-let storageData = [];
+let settingsCache = [];
 
 const menuSeparateSign = '::';
 const i18n = msg => browser.i18n.getMessage(msg);
@@ -18,7 +18,7 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
    switch (action) {
       case 'new-menu':
-         storageData = options.filter(menuItem => menuItem.activeTab && menuItem.searchList.length) || [];
+         settingsCache = options.filter(menuItem => menuItem.activeTab && menuItem.searchList.length) || [];
          createMenu(options);
          break;
    }
@@ -59,7 +59,7 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
    }
 
    // function openAllTabs(tabId) {
-   //    storageData.filter(menuItem => menuItem.activeTab && menuItem.searchList.length)[tabId]
+   //    settingsCache.filter(menuItem => menuItem.activeTab && menuItem.searchList.length)[tabId]
    //       .searchList.forEach(item => item?.active && openTab(item.url, srcUrl, selectionText));
    // }
 
@@ -84,7 +84,7 @@ initializeStorageData();
 
 async function initializeStorageData() {
    const settings = await Storage.get();
-   storageData = settings.filter(menuItem => menuItem.activeTab && menuItem.searchList.length);
+   settingsCache = settings.filter(menuItem => menuItem.activeTab && menuItem.searchList.length);
    createMenu();
 }
 
@@ -94,7 +94,7 @@ function createMenu() {
 
    createMainMenuItem(contexts);
 
-   storageData.forEach((tab, tabIdx) => createTabMenuItems(tab, tabIdx, contexts));
+   settingsCache.forEach((tab, tabIdx) => createTabMenuItems(tab, tabIdx, contexts));
 
    // Separator
    browser.contextMenus.create({

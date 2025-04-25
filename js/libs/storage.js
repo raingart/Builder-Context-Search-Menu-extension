@@ -1,14 +1,16 @@
-const storageMethod = 'local';
-// const storageMethod = 'sync';
+// const storageMethod = 'local';
+const storageMethod = 'sync';
 
+/**
+ * Storage management module for browser-based applications.
+ */
 const Storage = (() => {
    const STORAGE_KEY = browser.runtime.getManifest().short_name || 'defaultAppName';
 
    /**
-    * Retrieves the storage area based on the provided type.
-    * @param {string} [storageType='local'] - The type of storage ('local' or 'sync').
-    * @returns {Object} The storage area object.
-    * @throws Will throw an error if the storage type is invalid.
+    * Validates and retrieves storage area.
+    * @param {string} type - Storage type ('local' or 'sync')
+    * @returns {Object} Validated storage area
     */
    const getStorageArea = (storageType = 'local') => {
       const area = browser.storage[storageType];
@@ -21,46 +23,59 @@ const Storage = (() => {
    };
 
    /**
-    * Saves data to the specified storage type.
-    * @param {any} data - The data to save.
-    * @param {string} [storageType='local'] - The type of storage ('local' or 'sync').
-    * @returns {Promise<void>}
+    * Handles storage errors with logging.
+    * @param {string} operation - Operation name
+    * @param {Error|string} error - Error details
     */
-   const set = async (data, storageType = 'local') => {
+   const handleError = (operation, error) => {
+      console.error(`Storage.${operation} Error:`, error?.message || error);
+      throw error;
+   };
+
+   /**
+    * Saves data to storage.
+    * @param {any} data - Data to save
+    * @param {string} [type=storageMethod] - Storage type
+    */
+   const set = async (data, storageType = storageMethod) => {
       if (data === undefined) {
-         return Promise.reject(new Error("Storage.set: Data is undefined."));
+         return Promise.reject(new Error('Storage.set: Data is undefined.'));
       }
       try {
          await getStorageArea(storageType).set({ [STORAGE_KEY]: data });
       } catch (error) {
-         console.error(`Storage.set Error (${storageType}):`, error?.message || error);
-         throw error;
+         handleError('set', error);
       }
    };
 
    /**
-    * Retrieves data from the specified storage type.
-    * @param {string} [storageType='local'] - The type of storage ('local' or 'sync').
-    * @returns {Promise<any|undefined>} Resolves with the stored data or undefined if not found.
+    * Retrieves data from storage.
+    * @param {string} [type=storageMethod] - Storage type
+    * @returns {Promise<any|undefined>}
     */
-   const get = async (storageType = 'local') => {
+   const get = async (storageType = storageMethod) => {
       try {
          const result = await getStorageArea(storageType).get(STORAGE_KEY);
          return result[STORAGE_KEY];
       } catch (error) {
-         console.error(`Storage.get Error (${storageType}):`, error?.message || error);
-         throw error;
+         handleError('get', error);
       }
    };
 
    return { set, get };
 })();
 
+// Storage change event listener
 browser.storage.onChanged.addListener((changes, namespace) => {
-   Object.entries(changes)
-      .forEach(([key, value]) => {
-         console.debug('("%s") "%s" : "%s" => "%s"', key, namespace,
-            JSON.stringify(value.oldValue),
-            JSON.stringify(value.newValue));
-      });
+   const logChange = ([key, value]) => {
+      console.debug(
+         '("%s") "%s" : "%s" => "%s"',
+         key,
+         namespace,
+         JSON.stringify(value.oldValue),
+         JSON.stringify(value.newValue)
+      );
+   };
+
+   Object.entries(changes).forEach(logChange);
 });

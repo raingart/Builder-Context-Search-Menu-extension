@@ -4,7 +4,7 @@ const createElements = {
       renderHeader(focusTabIdx = 0) {
          const tabsContainer = document.body.querySelector('.tabbed');
 
-         const tabs = FormManager.storageData.map((tab, tabIdx) => {
+         const tabs = FormManager.settingsCache.map((tab, tabIdx) => {
             return this.createTab({
                tabId: tabIdx,
                name: tab.tab,
@@ -16,9 +16,9 @@ const createElements = {
          let newTab = '';
 
          // see tab limit (/css/libs/tabs.css:49)
-         if (FormManager.storageData.length < 9) {
+         if (FormManager.settingsCache.length < 9) {
             newTab = this.createTab({
-               tabId: FormManager.storageData.length,
+               tabId: FormManager.settingsCache.length,
                name: '+',
                onclickCallback: this.addNewTab,
                tooltip: i18n('opt_row_newtab_tooltip'),
@@ -74,7 +74,7 @@ const createElements = {
             close.addEventListener('click', async evt => {
                evt.preventDefault();
                if (confirm(i18n('opt_tab_remove_confirm'))) {
-                  FormManager.storageData.splice(tabId, 1);
+                  FormManager.settingsCache.splice(tabId, 1);
                   // await Storage.set(newSettings);
                   main.updateHtmlElements({ unsave: true });
                }
@@ -89,13 +89,13 @@ const createElements = {
       },
 
       addNewTab() {
-         FormManager.storageData.push({
-            tab: `Tab #${FormManager.storageData.length}`,
+         FormManager.settingsCache.push({
+            tab: `Tab #${FormManager.settingsCache.length}`,
             searchList: [],
             // activeTab: false,
          });
 
-         main.updateHtmlElements({ unsave: true, focusTabIdx: FormManager.storageData.length - 1 });
+         main.updateHtmlElements({ unsave: true, focusTabIdx: FormManager.settingsCache.length - 1 });
       },
 
    },
@@ -104,7 +104,7 @@ const createElements = {
       init() {
          const container = document.body.querySelector('.tabs-content');
 
-         FormManager.storageData.forEach((tab, tabIdx) => {
+         FormManager.settingsCache.forEach((tab, tabIdx) => {
             const tabContainer = this.tabContainer({ tabId: tabIdx, tab: tab });
 
             // add empty
@@ -385,7 +385,7 @@ const FormManager = {
 
    //    // return console.debug('newSettings', newSettings); // for test
 
-   //    FormManager.storageData = newSettings;
+   //    FormManager.settingsCache = newSettings;
    //    Storage.set(newSettings);
 
    //    // notify background page
@@ -472,7 +472,7 @@ const FormManager = {
       // return console.debug('newSettings', newSettings); // for test
 
       // Save the data and notify the background script
-      FormManager.storageData = newSettings;
+      FormManager.settingsCache = newSettings;
       Storage.set(newSettings);
       browser.runtime.sendMessage({
          action: 'new-menu',
@@ -503,7 +503,7 @@ const FormManager = {
 
    //    return console.debug('newSettings', newSettings); // for test
 
-   //    FormManager.storageData = newSettings;
+   //    FormManager.settingsCache = newSettings;
 
    // Storage.set(newSettings);
 
@@ -550,11 +550,11 @@ const FormManager = {
       main.updateHtmlElements({ focusTabIdx: activeTab });
    },
 
-   storageData: [],
+   settingsCache: [],
 
    async init() {
       this.registerEventListeners();
-      this.storageData = await Storage.get();
+      this.settingsCache = await Storage.get() || [];
       main.updateHtmlElements();
 
       // document.body.querySelectorAll('[contenteditable]')
@@ -688,13 +688,13 @@ const FormManager = {
          });
 
       // reset setting
-      document.getElementById('settings_reset')
-         ?.addEventListener('click', async () => {
-            if (confirm(i18n('opt_prompt_reset_settings'))) {
-               await Storage.set([]);
-               location.reload();
-            }
-         });
+      document.getElementById('settings_reset')?.addEventListener('click', async () => {
+         // document.forms[0].addEventListener('reset', async () => {
+         if (confirm(i18n('opt_prompt_reset_settings'))) {
+            await Storage.set([]);
+            location.reload();
+         }
+      });
    },
 
 };
