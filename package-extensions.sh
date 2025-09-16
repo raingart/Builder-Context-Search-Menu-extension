@@ -16,6 +16,7 @@ zip -q -r $filename \
                   css/*.css \
                   html/*.html \
                   js/*.js \
+                  js/options/*.js \
                   js/libs/*.js \
                   manifest.json \
                   images/*.png \

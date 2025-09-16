@@ -18,7 +18,7 @@ Expand Search Context Menu is a browser extension that adds powerful search capa
 ![sample white theme](https://raw.githubusercontent.com/raingart/Expand-Search-Context-Menu-extension/refs/heads/main/sample_white.png "Expand Search Context Menu")
 
 ## Installation
-[![Chrome Web Store](https://img.shields.io/chrome-web-store/users/bioaldmbjkiefnbmhbdhgafopjldokgg?style=flat-square&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/bjmefjolaelfnncmnnffjlodaofhjlae)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/users/bjmefjolaelfnncmnnffjlodaofhjlae?style=flat-square&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/bjmefjolaelfnncmnnffjlodaofhjlae)
 
 OR manual
 

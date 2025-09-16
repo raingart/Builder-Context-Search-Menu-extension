@@ -1,3 +1,5 @@
+import browser from './browser-support.js';
+
 // const storageMethod = 'local';
 const storageMethod = 'sync';
 
@@ -79,3 +81,5 @@ browser.storage.onChanged.addListener((changes, namespace) => {
 
    Object.entries(changes).forEach(logChange);
 });
+
+export { Storage };

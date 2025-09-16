@@ -19,6 +19,7 @@
 
    --svg: #3e3e3e;
    --svg-hover: #3d3d3d;
+   --danger-color: #dc3545;
 }
 
 @media (prefers-color-scheme:dark) {

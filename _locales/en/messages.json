@@ -89,5 +89,18 @@
    },
    "context_menu_settings": {
       "message": "Settings"
+   },
+
+   "opt_error_loading_settings_title": {
+      "message": "Failed to load settings"
+   },
+   "opt_error_loading_settings_message": {
+      "message": "Could not retrieve data from browser storage. Any changes you make might not be saved"
+   },
+   "opt_error_import_invalid_format": {
+      "message": "Invalid file format. The file must be an array of setting groups"
+   },
+   "opt_error_import_failed": {
+      "message": "Error importing settings"
    }
 }

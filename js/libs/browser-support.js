@@ -1,2 +1,3 @@
-// const browser = (typeof chrome !== 'undefined') ? chrome : browser;
-typeof browser === 'undefined' && (browser = chrome);
+const browserInstance = typeof browser !== 'undefined' ? browser : chrome;
+
+export default browserInstance;
