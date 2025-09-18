@@ -43,14 +43,7 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
             break;
 
          case 'open-all':
-            const currentSettings = await Storage.get();
-            const idx = Number(tabIdx);
-
-            if (Number.isFinite(idx) && idx >= 0 && idx < currentSettings.length) {
-               openAllTabs(idx, currentSettings, dataForSearch);
-            } else {
-               console.error(`Invalid index '${tabIdx}' received for 'open-all'`);
-            }
+            openAllTabs(tabIdx, dataForSearch);
             break;
 
          default:
@@ -73,15 +66,16 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
       }
    }
 
-   async function openAllTabs(idx, settingsData, textToSearch) {
-      const menuItemGroup = settingsData[idx];
-      if (!menuItemGroup?.activeTab || !menuItemGroup.searchList?.length) return;
+   async function openAllTabs(tabIdx, textToSearch) {
+      const idx = Number(tabIdx);
+      if (Number.isFinite(idx) && idx >= 0 && idx < settingsCache.length) {
+         const menuItemGroup = settingsCache[idx];
+         const activeItems = menuItemGroup.searchList.filter(item => item?.active);
 
-      const activeItems = menuItemGroup.searchList.filter(item => item?.active);
-
-      for (const item of activeItems) {
-         await openTab(item.url, textToSearch);
-         await sleep(100); // Introduce a small delay to reduce browser peak load when opening multiple tabs
+         for (const item of activeItems) {
+            await openTab(item.url, textToSearch);
+            await sleep(100); // Introduce a small delay to reduce browser peak load when opening multiple tabs
+         }
       }
 
       function sleep(ms) {
