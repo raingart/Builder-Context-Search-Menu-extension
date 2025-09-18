@@ -3,7 +3,6 @@ import { Storage } from './libs/storage.js';
 import { setupOnInstallListener } from './onInstall.js';
 
 let settingsCache = [];
-const menuSeparateSign = '::';
 const i18n = msg => browser.i18n.getMessage(msg);
 const manifest = browser.runtime.getManifest();
 
@@ -31,12 +30,12 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
 
    try {
       const { menuItemId, selectionText, srcUrl, linkUrl } = clickData;
-      const [command, tabId] = menuItemId.split('::');
+      const payload = parseMenuId(menuItemId);
+      const { command = payload, tabIdx } = typeof payload === 'object' ? payload : {};
 
-      // const dataForSearch = linkUrl || srcUrl || (selectionText ? encodeURIComponent(selectionText.trim()) : '');
-      const dataForSearch = selectionText || srcUrl || linkUrl;
-
-      if (!dataForSearch && menuItemId !== 'open-settings') return;
+      const rawText = selectionText?.trim();
+      const dataForSearch = rawText ? encodeURIComponent(rawText) : (srcUrl || linkUrl);
+      if (!dataForSearch && command !== 'open-settings') return;
 
       switch (command) {
          case 'open-settings':
@@ -45,14 +44,13 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
 
          case 'open-all':
             const currentSettings = await Storage.get();
+            const idx = Number(tabIdx);
 
-            const tabIdx = Number(tabId);
-            if (Number.isFinite(tabIdx) && tabIdx >= 0 && tabIdx < currentSettings.length) {
-               openAllTabs(tabId, currentSettings, dataForSearch);
+            if (Number.isFinite(idx) && idx >= 0 && idx < currentSettings.length) {
+               openAllTabs(idx, currentSettings, dataForSearch);
             } else {
-               console.error(`Invalid index '${tabId}' received for 'open-all'`);
+               console.error(`Invalid index '${tabIdx}' received for 'open-all'`);
             }
-
             break;
 
          default:
@@ -64,7 +62,7 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
    }
 
    async function openTab(url, textToSearch) {
-      const newUrl = url.replace('%s', encodeURIComponent(textToSearch.trim()));
+      const newUrl = url.replace('%s', textToSearch);
       try {
          await browser.tabs.create({
             url: newUrl,
@@ -75,19 +73,27 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
       }
    }
 
-   async function openAllTabs(tabId, settingsData, textToSearch) {
-      const menuItemGroup = settingsData.filter(menuItem => menuItem.activeTab && menuItem.searchList.length)[tabId];
-      if (!menuItemGroup) return;
+   async function openAllTabs(idx, settingsData, textToSearch) {
+      const menuItemGroup = settingsData[idx];
+      if (!menuItemGroup?.activeTab || !menuItemGroup.searchList?.length) return;
 
       const activeItems = menuItemGroup.searchList.filter(item => item?.active);
 
       for (const item of activeItems) {
-         await openTab(item.url, srcUrl, selectionText);
+         await openTab(item.url, textToSearch);
          await sleep(100); // Introduce a small delay to reduce browser peak load when opening multiple tabs
       }
 
       function sleep(ms) {
          return new Promise(resolve => setTimeout(resolve, ms));
+      }
+   }
+
+   function parseMenuId(id) {
+      try {
+         return JSON.parse(id);
+      } catch {
+         return id;
       }
    }
 });
@@ -104,17 +110,17 @@ export function createMenu(settingsToRender = settingsCache) {
             allContexts.add(tab.contextType);
          }
       });
-      const contexts = Array.from(allContexts);
+      const defaultContexts = Array.from(allContexts);
 
-      createMainMenuItem(contexts);
+      createMainMenuItem(defaultContexts);
 
-      settingsToRender.forEach((tab, tabIdx) => createTabMenuItems(tab, tabIdx, contexts));
+      settingsToRender.forEach((tab, tabIdx) => createTabMenuItems({ tab, tabIdx, defaultContexts }));
 
       // Separator
       browser.contextMenus.create({
          id: 'selection',
          type: 'separator',
-         contexts,
+         contexts: defaultContexts,
          parentId: 'main',
       });
 
@@ -139,8 +145,7 @@ export function createMenu(settingsToRender = settingsCache) {
       browser.contextMenus.create({
          id: 'main',
          title: i18n('context_menu_search') || `${manifest.name} "%s"`,
-         // title,
-         contexts: contexts,
+         contexts,
       });
       // contexts.forEach(context => {
       //    const title = i18n('context_menu_search') || `${manifest.name} ${context === 'selection' ? '' : '%s'}`;
@@ -152,10 +157,10 @@ export function createMenu(settingsToRender = settingsCache) {
       // })
    }
 
-   function createTabMenuItems(tab, tabIdx, defaultContexts) {
+   function createTabMenuItems({ tab, tabIdx, defaultContexts }) {
       const tabId = `menu-${tabIdx}`;
 
-      // Straregy 1. read each item contextType
+      // Straregy 1. Read each a item contextType
       // const itemContexts = tab.contextType ? [tab.contextType] : defaultContexts;
       // const activeChildren = tab.searchList
       //    .filter(item => item?.active)
@@ -164,17 +169,17 @@ export function createMenu(settingsToRender = settingsCache) {
       //          id: item.url,
       //          title: item.name,
       //          contexts: itemContexts,
-      //          parentId: tab.noSubmenu ? 'main' : tabId,
+      //          parentId: (tab.menuType == 'noSubmenu') ? 'main' : tabId,
       //       };
       //    });
       // if (!activeChildren.length) return;
 
-      // if (tab.openAll) {
+      // if (tab.menuType == 'openAll' || tab.openAll) {
       //    createOpenAllMenuItem(tabIdx, itemContexts, tab.tab);
       //    return;
       // }
 
-      // if (!tab.noSubmenu) {
+      // if (tab.menuType != 'noSubmenu' && !tab.noSubmenu) {
       //    const parentContexts = new Set();
       //    activeChildren.forEach(child => {
       //       child.contexts.forEach(ctx => parentContexts.add(ctx));
@@ -184,19 +189,21 @@ export function createMenu(settingsToRender = settingsCache) {
 
       // activeChildren.forEach(childProperties => browser.contextMenus.create(childProperties));
 
-      // Straregy 2. read only tab contextType
+      // Straregy 2. Read only the tab contextType
       const hasActiveChildren = tab.searchList.some(item => item?.active);
       if (!hasActiveChildren) return;
 
       const itemContexts = tab.contextType ? [tab.contextType] : defaultContexts;
 
-      if (tab.openAll) {
-         createOpenAllMenuItem(tabIdx, itemContexts, tab.tab);
+      if (!tab.menuType) tab.menuType = (tab.openAll && 'openAll') || (tab.noSubmenu && 'noSubmenu'); // legacy support
+
+      if (tab.menuType == 'openAll') {
+         createOpenAllMenuItem({ tabIdx, contexts: itemContexts, title: tab.tab });
          return;
       }
 
-      if (!tab.noSubmenu) {
-         createSubmenu(tabId, itemContexts, tab.tab);
+      if (tab.menuType != 'noSubmenu') {
+         createSubmenu({ tabId, contexts: itemContexts, title: tab.tab });
       }
 
       tab.searchList.forEach(item => {
@@ -205,25 +212,25 @@ export function createMenu(settingsToRender = settingsCache) {
                id: item.url,
                title: item.name,
                contexts: itemContexts,
-               parentId: tab.noSubmenu ? 'main' : tabId,
+               parentId: (tab.menuType == 'noSubmenu') ? 'main' : tabId,
             });
          }
       });
 
-      function createOpenAllMenuItem(tabIdx, contextType, tabTitle = tab.tab) {
+      function createOpenAllMenuItem({ tabIdx, contexts, title = tab.tab }) {
          browser.contextMenus.create({
-            id: `open-all${menuSeparateSign}${tabIdx}`,
-            title: `${tabTitle} ${String.fromCharCode(0x25BA)}`,
-            contexts: contextType,
+            id: JSON.stringify({ command: 'open-all', tabIdx }),
+            title: `${title} ${String.fromCharCode(0x25BA)}`,
+            contexts,
             parentId: 'main',
          });
       }
 
-      function createSubmenu(tabId, contextType, tabTitle = tab.tab) {
+      function createSubmenu({ tabId, contexts, title = tab.tab }) {
          browser.contextMenus.create({
             id: tabId,
-            title: tabTitle,
-            contexts: contextType,
+            title,
+            contexts,
             parentId: 'main',
          });
       }

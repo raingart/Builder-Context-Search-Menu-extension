@@ -211,7 +211,7 @@ export const createElements = {
 
          const legend = document.createElement('legend');
          legend.textContent = i18n('opt_tab_settings');
-         container.appendChild(legend);
+         container.append(legend);
 
          const tabActive = createOption({
             text: i18n('opt_tab_settings_state'), tabId: tabId, name: 'activeTab', checked: tab.activeTab,
@@ -220,17 +220,53 @@ export const createElements = {
                   .classList.toggle('active');
             },
          });
-         const noSubmenu = createOption({ text: i18n('opt_tab_settings_no_submenu'), tabId: tabId, name: 'noSubmenu', checked: tab.noSubmenu });
-         const openAll = createOption({ text: i18n('opt_tab_settings_open_all'), tabId: tabId, name: 'openAll', checked: tab.openAll });
-         const dropdown = createList({ tabId, text: i18n('opt_tab_settings_type'), name: 'contextType', contextTypeValue: tab.contextType });
 
-         container.append(tabActive, noSubmenu, openAll, dropdown);
+         // const noSubmenu = createOption({ text: i18n('opt_tab_settings_no_submenu'), tabId: tabId, name: 'noSubmenu', checked: tab.noSubmenu });
+         // const openAll = createOption({ text: i18n('opt_tab_settings_open_all'), tabId: tabId, name: 'openAll', checked: tab.openAll });
+         const dropdownMenu = createList({
+            tabId,
+            text: i18n('opt_tab_settings_submenu'),
+            name: 'menuType',
+            activeValue: tab.menuType
+               || (tab.openAll && 'openAll') || (tab.noSubmenu && 'noSubmenu'), // for legacy support
+            options: [
+               { value: '', text: i18n('opt_tab_settings_use_submenu') },
+               { value: 'noSubmenu', text: i18n('opt_tab_settings_no_submenu') },
+               { value: 'openAll', text: i18n('opt_tab_settings_open_all') },
+            ],
+         });
+
+         const dropdownContext = createList({
+            tabId,
+            text: i18n('opt_tab_settings_type'),
+            name: 'contextType',
+            activeValue: tab.contextType,
+            options: [
+               // // { value: 'selection', text: 'Selection' },
+               { value: 'selection', text: 'Text' },
+               { value: 'link', text: 'Link' },
+               { value: 'image', text: 'Image' },
+               { value: 'audio', text: 'Audio' },
+               { value: 'video', text: 'Video' },
+               { value: 'page', text: 'Page' },
+               { value: 'all', text: 'All' },
+               // { value: 'editable', text: 'Editable' },
+               // { value: 'action', text: 'action' },
+               // { value: 'browser_action', text: 'browser_action' },
+               // { value: 'frame', text: 'frame' },
+               // { value: 'launcher', text: 'launcher' },
+               // { value: 'page_action', text: 'page_action' },
+            ],
+         });
+
+         // container.append(tabActive, noSubmenu, openAll, dropdownContext);
+         container.append(tabActive, dropdownMenu, dropdownContext);
 
          return container;
 
          function createOption({
             text = required(), tabId = required(), name = required(),
-            type = 'checkbox', checked, on_change_callback
+            type = 'checkbox', checked, on_change_callback,
          }) {
             const fragment = document.createDocumentFragment();
             // const fragment = document.createElement('div');
@@ -256,7 +292,7 @@ export const createElements = {
             return fragment;
          }
 
-         function createList({ tabId = required(), text = required(), name = required(), contextTypeValue }) {
+         function createList({ tabId = required(), text = required(), name = required(), options, activeValue }) {
             const fragment = document.createDocumentFragment();
             const id = `${name}-${tabId}`;
 
@@ -264,39 +300,22 @@ export const createElements = {
             label.textContent = text;
             label.htmlFor = id;
 
-            const select = document.createElement('select');
-            // select.multiple = null;
-            // select.setAttribute('multiple', true);
-            select.name = name;
-            select.id = id;
-
-            const options = [
-               // // { value: 'selection', text: 'Selection' },
-               { value: 'selection', text: 'Text' },
-               { value: 'link', text: 'Link' },
-               { value: 'image', text: 'Image' },
-               { value: 'audio', text: 'Audio' },
-               { value: 'video', text: 'Video' },
-               { value: 'page', text: 'Page' },
-               { value: 'all', text: 'All' },
-               // { value: 'editable', text: 'Editable' },
-               // { value: 'action', text: 'action' },
-               // { value: 'browser_action', text: 'browser_action' },
-               // { value: 'frame', text: 'frame' },
-               // { value: 'launcher', text: 'launcher' },
-               // { value: 'page_action', text: 'page_action' },
-            ];
+            const selectEl = document.createElement('select');
+            // selectEl.multiple = null;
+            // selectEl.setAttribute('multiple', true);
+            selectEl.name = name;
+            selectEl.id = id;
 
             options.forEach(optionData => {
                const option = document.createElement('option');
                option.value = optionData.value;
                option.textContent = optionData.text;
-               select.appendChild(option);
+               selectEl.append(option);
             });
 
-            setSelectOption(select, contextTypeValue)
+            setSelectOption(selectEl, activeValue)
 
-            fragment.append(label, select);
+            fragment.append(label, selectEl);
 
             return fragment;
 

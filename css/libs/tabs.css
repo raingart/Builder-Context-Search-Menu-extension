@@ -20,6 +20,24 @@
    border-top-color: var(--separator);
 }
 
+/* "buttom bg" stretching from the bottom up */
+/* .tabbed>label::before {
+   content: "";
+   position: absolute;
+   left: 0;
+   bottom: 0;
+   width: 100%;
+   height: 3px;
+   background: linear-gradient(to top, #0095FF, #006bb3);
+   background: var(--separator);
+   transition: height 0.2s ease-out;
+   z-index: -1;
+}
+
+.tabbed>label:hover::before {
+   height: 100%;
+} */
+
 /* core ------*/
 
 .tabbed input[name=tabs] {
@@ -30,6 +48,10 @@
    color: var(--svg-hover);
    border-top-color: var(--separator);
 }
+
+/* .tabbed input[name=tabs]:checked+label::before {
+   height: 100%;
+} */
 
 .tabs-content {
    clear: both;

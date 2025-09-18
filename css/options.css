@@ -61,8 +61,8 @@ body {
 /* Tab style when hovering the close button */
 .tabbed>label:has(.tab-close-btn:hover) {
    text-decoration: line-through;
+   text-decoration-color: red;
    border-bottom-color: red;
-   /* border-top-color: red !important; */
 }
 
 /* Active tab style */
@@ -70,11 +70,19 @@ body {
    border-bottom-color: #27a6e5;
 }
 
+/* .tabbed>label.active::before {
+   background: #27a6e5;
+} */
+
 /* === Header === */
 .header {
    display: flex;
    align-items: center;
    margin-top: 3px;
+}
+/* inactive */
+li.header:not(:has(input[type="checkbox"][name="active"]:checked)) {
+  opacity: .5;
 }
 
 /* Column titles within the header */
@@ -93,8 +101,8 @@ body {
 
 .headerTable .desc {
    margin-right: 2px;
-   padding-left: 0.6em;
-   padding-right: 0.6em;
+   padding-left: .6em;
+   padding-right: .6em;
    /* width: calc(1.2em + 2px); */
 }
 

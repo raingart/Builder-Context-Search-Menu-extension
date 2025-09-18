@@ -44,6 +44,12 @@
    "opt_tab_settings_state": {
       "message": "Enable"
    },
+   "opt_tab_settings_submenu": {
+      "message": "Menu type"
+   },
+   "opt_tab_settings_use_submenu": {
+      "message": "Use submenu"
+   },
    "opt_tab_settings_no_submenu": {
       "message": "Without submenu"
    },
