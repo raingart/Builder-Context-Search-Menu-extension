@@ -1,13 +1,13 @@
 {
    "manifest_version": 3,
-   "name": "Expand Search Context Menu",
+   "name": "Builder Context Search",
    "short_name": "Expanded Search",
-   "version": "0.1.5.1",
+   "version": "0.1.6",
    "description": "__MSG_app_description__",
    "author": "raingart",
    "default_locale": "en",
    "minimum_chrome_version": "88",
-   "homepage_url": "https://github.com/raingart/Expand-Search-Context-Menu-extension",
+   "homepage_url": "https://github.com/raingart/Builder-Context-Search-Menu-extension",
    "browser_specific_settings": {
       "gecko": {
          "id": "raingart@protonmail.com",

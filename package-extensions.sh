@@ -4,7 +4,7 @@
 ver="$(cat manifest.json | jq -r '.version')" #need installed - jq
 # need after git push
 # ver="$(git show HEAD:manifest.json | grep '"version"' | cut -d\" -f4)"
-filename="/tmp/expanded-search-menu-${ver}.zip"
+filename="/tmp/builder-context-search-${ver}.zip"
 # TODAY=$(date)
 
 echo "Zipping extension..."
