@@ -108,5 +108,12 @@
    },
    "opt_error_import_failed": {
       "message": "Error importing settings"
+   },
+   "opt_error_import_not_array": {
+      "message": "Imported data is not an array"
+   },
+   "opt_error_import_invalid_structure": {
+      "message": "Imported data has an invalid structure"
    }
+
 }

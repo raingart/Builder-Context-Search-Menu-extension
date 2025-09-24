@@ -70,9 +70,9 @@
 .tabbed input[name=tabs]:nth-of-type(6):checked~.tabs-content>*:nth-of-type(6),
 .tabbed input[name=tabs]:nth-of-type(7):checked~.tabs-content>*:nth-of-type(7),
 .tabbed input[name=tabs]:nth-of-type(8):checked~.tabs-content>*:nth-of-type(8),
-.tabbed input[name=tabs]:nth-of-type(9):checked~.tabs-content>*:nth-of-type(9)
-.tabbed input[name=tabs]:nth-of-type(10):checked~.tabs-content>*:nth-of-type(10)
-.tabbed input[name=tabs]:nth-of-type(11):checked~.tabs-content>*:nth-of-type(11)
+.tabbed input[name=tabs]:nth-of-type(9):checked~.tabs-content>*:nth-of-type(9),
+.tabbed input[name=tabs]:nth-of-type(10):checked~.tabs-content>*:nth-of-type(10),
+.tabbed input[name=tabs]:nth-of-type(11):checked~.tabs-content>*:nth-of-type(11),
 .tabbed input[name=tabs]:nth-of-type(12):checked~.tabs-content>*:nth-of-type(12) {
    position: static;
    display: block;

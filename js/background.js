@@ -182,7 +182,7 @@ export function createMenu(settingsToRender = settingsCache) {
       // }
 
       // activeChildren.forEach(childProperties => browser.contextMenus.create(childProperties));
-
+tabId
       // Straregy 2. Read only the tab contextType
       const hasActiveChildren = tab.searchList.some(item => item?.active);
       if (!hasActiveChildren) return;
@@ -200,11 +200,11 @@ export function createMenu(settingsToRender = settingsCache) {
          createSubmenu({ tabId, contexts: itemContexts, title: tab.tab });
       }
 
-      tab.searchList.forEach(item => {
+      tab.searchList.forEach((item, itemIdx) => {
          if (item?.active) {
             browser.contextMenus.create({
                id: item.url,
-               title: item.name,
+               title: item.name || `menu-item ${itemIdx}`,
                contexts: itemContexts,
                parentId: (tab.menuType == 'noSubmenu') ? 'main' : tabId,
             });

@@ -82,8 +82,22 @@ const mainController = {
       form.addEventListener('input', ({ target }) => {
          // console.debug('change', target, 'name:', target.name);
          if (!target.name || target.name == 'tabs') return; // fix/ignore switch tabs
+
+         // Dynamic validation
+         const row = target.closest('li.header');
+         if (row) {
+            const nameInput = row.querySelector('input[name="name"]');
+            const urlInput = row.querySelector('input[name="url"]');
+            nameInput.required = Boolean(urlInput.value.trim());
+         }
+
          FormManager.unSaveAlert();
-         if (target.tagName.toLowerCase() != 'select') target.value = target.value.trim(); // trim all input
+      });
+
+      form.addEventListener('change', ({ target }) => {
+         if (target.tagName.toLowerCase() != 'select') {
+            target.value = target.value.trim(); // trim all input
+         }
       });
 
       // tab rename

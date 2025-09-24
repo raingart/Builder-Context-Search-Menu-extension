@@ -102,7 +102,7 @@ export const FormManager = {
 
             const nameValue = nameInput ? nameInput.value.trim() : '';
             const urlValue = urlInput ? urlInput.value.trim() : '';
-            const isActive = activeCheckbox ? activeCheckbox.checked : false;
+            const isActive = (nameValue && urlValue) && activeCheckbox ? activeCheckbox.checked : false;
 
             if (urlValue.toLowerCase().startsWith('javascript:')) {
                alert(`Error: URL address with the protocol "JavaScript:" Not allowed for security reasons`);
@@ -307,7 +307,7 @@ export const FormManager = {
       document.getElementById('settings_export')
          ?.addEventListener('click', async () => {
             const { short_name, name } = browser.runtime.getManifest();
-            const currentSettings = await Storage.get();
+            const currentSettings = await Storage.get() || [];
             const d = document.createElement('a');
             d.style.display = 'none';
             d.setAttribute('download', `${(short_name || name).toLowerCase()}-backup.json`);
@@ -333,10 +333,11 @@ export const FormManager = {
                rdr.addEventListener('load', async () => {
                   try {
                      const parsedData = JSON.parse(rdr.result);
-                     if (!this.validateSettings(parsedData)) {
-                        throw new Error(i18n('opt_error_import_invalid_format'));
+                     const validationResult = this.validateAndSanitizeImportData(parsedData);
+                     if (!validationResult.isValid) {
+                        throw new Error(validationResult.error);
                      }
-                     await Storage.set(parsedData);
+                     await Storage.set(validationResult.sanitizedData);
                      alert(i18n('opt_alert_import_successfully'));
                      location.reload();
                   } catch (err) {
@@ -361,15 +362,23 @@ export const FormManager = {
       });
    },
 
-   validateSettings(data) {
-       if (!Array.isArray(data)) return false;
-       return data.every(item =>
-           typeof item === 'object' &&
-           item !== null &&
-           'tab' in item &&
-           'searchList' in item &&
-           Array.isArray(item.searchList)
-       );
+   validateAndSanitizeImportData(data) {
+      if (!Array.isArray(data)) {
+         return { isValid: false, error: i18n('opt_error_import_not_array') };
+      }
+
+      for (const item of data) {
+         if (typeof item !== 'object' || item === null
+            || !('tab' in item)
+            || !('searchList' in item)
+            || !Array.isArray(item.searchList)
+         ) {
+            return { isValid: false, error: i18n('opt_error_import_invalid_structure') };
+         }
+         item.searchList = item.searchList.filter(Boolean);
+      }
+
+      return { isValid: true, sanitizedData: data };
    },
 
 };

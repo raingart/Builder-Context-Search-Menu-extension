@@ -104,7 +104,6 @@ export const createElements = {
             }
 
             const rows = tab.searchList
-               .filter(i => i)
                .map((row, rowIdx) => {
                   return this.row({
                      // tabId: tabIdx,

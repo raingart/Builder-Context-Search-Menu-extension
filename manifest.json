@@ -2,7 +2,7 @@
    "manifest_version": 3,
    "name": "Builder Context Search",
    "short_name": "Expanded Search",
-   "version": "0.1.6",
+   "version": "0.1.7",
    "description": "__MSG_app_description__",
    "author": "raingart",
    "default_locale": "en",
