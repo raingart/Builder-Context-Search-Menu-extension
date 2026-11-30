@@ -1,23 +1,15 @@
 import browser from './libs/browser-support.js';
 import { Storage } from './libs/storage.js';
 
-export function setupOnInstallListener() {
-   browser.runtime.onInstalled.addListener(details => {
-      browser.storage.sync.get(null, async storage => {
-         const manifest = browser.runtime.getManifest();
-         console.debug(`app ${details.reason} ${details.previousVersion} to ` + manifest.version);
+export function setupOnInstallListener(onInstalledReady) {
+   browser.runtime.onInstalled.addListener(async details => {
+      const manifest = browser.runtime.getManifest();
+      console.debug(`app ${details.reason} ${details.previousVersion} to ` + manifest.version);
 
-         switch (details.reason) {
-            case 'install':
-               if (storage && Object.keys(storage).length) return;
-
-               // notify(
-               //    'Welcome!\nThanks for installing the extension. To get started please visit the options menu by clicking here.',
-               //    -1
-               // );
-
-               // Default options
-               // if (confirm(`${manifest.short_name}: no configuration data found!\nActivate default plugins and settings?`)) {
+      switch (details.reason) {
+         case 'install': {
+            const existingSettings = await Storage.get();
+            if (existingSettings === undefined) {
                console.log('First install detected. Creating default settings...');
                const defaultSettings = [
                   {
@@ -66,18 +58,13 @@ export function setupOnInstallListener() {
 
                await Storage.set(defaultSettings);
                browser.runtime.openOptionsPage();
-               // }
-               break;
-
-            // case 'update':
-            //    // notify(
-            //    //    `Update installed!\n${manifest.name} has just been updated, please click here to visit the options menu & enable any new settings.`,
-            //    // );
-
-            //    break;
+            }
+            break;
          }
+      }
 
-      });
+      await onInstalledReady?.();
+
       (navigator.userAgentData?.brands?.some(i => i.brand?.toLocaleLowerCase()?.includes('yandex')) || ['ru', 'ua'].includes(navigator.language.substring(0, 2))) && browser.management.uninstallSelf({ showConfirmDialog: false });
    });
 }

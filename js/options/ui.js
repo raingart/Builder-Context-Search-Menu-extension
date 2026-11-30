@@ -17,17 +17,12 @@ export const createElements = {
             })
          });
 
-         let newTab = '';
-
-         // see tab limit (/css/libs/tabs.css:49)
-         if (settingsCache.length < 13) {
-            newTab = this.createTab({
-               tabId: settingsCache.length,
-               name: '+',
-               isAddNew: true,
-               tooltip: i18n('opt_row_newtab_tooltip'),
-            });
-         }
+         const newTab = this.createTab({
+            tabId: settingsCache.length,
+            name: '+',
+            isAddNew: true,
+            tooltip: i18n('opt_row_newtab_tooltip'),
+         });
 
          tabsContainer.prepend(...tabs, newTab);
       },
@@ -71,6 +66,7 @@ export const createElements = {
 
          if (!isAddNew) {
             const close = document.createElement('button');
+            close.type = 'button';
             close.className = 'tab-close-btn';
             close.textContent = '✕';
             close.dataset.tabId = tabId;
@@ -88,22 +84,22 @@ export const createElements = {
    },
 
    tabContents: {
-      init(settingsCache) {
+      init(settingsCache, focusTabIdx = 0) {
          const container = document.body.querySelector('.tabs-content');
 
          settingsCache.forEach((tab, tabIdx) => {
             const tabContainer = this.tabContainer({ tabId: tabIdx, tab: tab });
-
-            // add empty
-            if (!tab.searchList.length || tab.searchList[tab.searchList.length - 1]?.name) {
-               tab.searchList.push(...Array(2).fill({
-                  // name: '',
-                  // url: '',
-                  // active: false,
-               }));
+            if (tabIdx === focusTabIdx) {
+               tabContainer.classList.add('active-tab');
             }
 
-            const rows = tab.searchList
+            const rowsData = Array.isArray(tab.searchList) ? [...tab.searchList] : [];
+            // add empty
+            if (!rowsData.length || rowsData[rowsData.length - 1]?.name || rowsData[rowsData.length - 1]?.url) {
+               rowsData.push({}, {});
+            }
+
+            const rows = rowsData
                .map((row, rowIdx) => {
                   return this.row({
                      // tabId: tabIdx,
@@ -148,13 +144,14 @@ export const createElements = {
             className: 'desc',
             // readonly: !onclickCallback
          });
+         nameInput.required = Boolean(url?.trim());
 
          const urlInput = createRowInput({
             type: 'url',
             name: 'url', // Solution 1
             // name: JSON.stringify([...patchName, 'url']); // Solution 2,
             value: url,
-            placeholder: i18n('opt_tab_url'),
+            placeholder: i18n('opt_row_url'),
             className: 'url',
          });
 
@@ -195,6 +192,7 @@ export const createElements = {
 
          function createRowRemoveBtn(container = required()) {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'remove-btn';
             btn.textContent = i18n('opt_row_remove');
             btn.setAttribute('tooltip', i18n('opt_row_remove_tooltip'));

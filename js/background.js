@@ -3,25 +3,30 @@ import { Storage } from './libs/storage.js';
 import { setupOnInstallListener } from './onInstall.js';
 
 let settingsCache = [];
+let menuRebuildQueue = Promise.resolve();
 const i18n = msg => browser.i18n.getMessage(msg);
 const manifest = browser.runtime.getManifest();
 
-browser.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
+browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
    // console.debug('message.action', message.action, sender);
    // if (!sender.tab) return;
 
-   const { action, options = [] } = message;
+   const { action, options = [] } = message || {};
 
    switch (action) {
       case 'new-menu':
          settingsCache = options.filter(menuItem => menuItem.activeTab && menuItem.searchList.length);
-         createMenu(settingsCache);
-         break;
+         createMenu(settingsCache)
+            .then(() => sendResponse({ ok: true }))
+            .catch(err => sendResponse({ ok: false, error: err?.message }));
+         return true;
 
       case 'refresh-menus':
          console.log('Received "refresh-menus" message, re-initializing data');
-         await initializeStorageData();
-         break;
+         initializeStorageData({ force: true })
+            .then(() => sendResponse({ ok: true }))
+            .catch(err => sendResponse({ ok: false, error: err?.message }));
+         return true;
    }
 });
 
@@ -29,12 +34,11 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
    // console.debug('message.action', message.action, sender);
 
    try {
-      const { menuItemId, selectionText, srcUrl, linkUrl } = clickData;
+      const { menuItemId } = clickData;
       const payload = parseMenuId(menuItemId);
-      const { command = payload, tabIdx } = typeof payload === 'object' ? payload : {};
+      const { command = payload, tabIdx, url, contextType } = typeof payload === 'object' ? payload : {};
 
-      const rawText = selectionText?.trim();
-      const dataForSearch = rawText ? encodeURIComponent(rawText) : (srcUrl || linkUrl);
+      const dataForSearch = resolveSearchData(clickData, contextType);
       if (!dataForSearch && command !== 'open-settings') return;
 
       switch (command) {
@@ -43,11 +47,15 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
             break;
 
          case 'open-all':
-            openAllTabs(tabIdx, dataForSearch);
+            await openAllTabs(tabIdx, dataForSearch);
+            break;
+
+         case 'open-tab':
+            await openTab(url, dataForSearch);
             break;
 
          default:
-            openTab(command, dataForSearch);
+            await openTab(command, dataForSearch);
             break;
       }
    } catch (error) {
@@ -55,7 +63,8 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
    }
 
    async function openTab(url, textToSearch) {
-      const newUrl = url.replace('%s', textToSearch);
+      if (!url) return;
+      const newUrl = url.replace('%s', () => textToSearch);
       try {
          await browser.tabs.create({
             url: newUrl,
@@ -67,6 +76,11 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
    }
 
    async function openAllTabs(tabIdx, textToSearch) {
+      if (!settingsCache.length) {
+         const settings = await Storage.get() || [];
+         settingsCache = settings.filter(menuItem => menuItem.activeTab && menuItem.searchList.length);
+      }
+
       const idx = Number(tabIdx);
       if (Number.isFinite(idx) && idx >= 0 && idx < settingsCache.length) {
          const menuItemGroup = settingsCache[idx];
@@ -83,6 +97,26 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
       }
    }
 
+   function resolveSearchData({ selectionText, srcUrl, linkUrl, pageUrl, frameUrl }, contextType) {
+      const rawText = selectionText?.trim();
+      const encodedText = rawText ? encodeURIComponent(rawText) : '';
+
+      switch (contextType) {
+         case 'image':
+         case 'audio':
+         case 'video':
+            return srcUrl || encodedText || frameUrl || pageUrl;
+         case 'link':
+            return linkUrl || encodedText || frameUrl || pageUrl;
+         case 'page':
+            return frameUrl || pageUrl || encodedText;
+         case 'selection':
+            return encodedText || srcUrl || linkUrl || frameUrl || pageUrl;
+         default:
+            return encodedText || srcUrl || linkUrl || frameUrl || pageUrl;
+      }
+   }
+
    function parseMenuId(id) {
       try {
          return JSON.parse(id);
@@ -93,37 +127,49 @@ browser.contextMenus.onClicked.addListener(async (clickData, tab) => {
 });
 
 export function createMenu(settingsToRender = settingsCache) {
-   browser.contextMenus.removeAll(() => {
-      if (browser.runtime.lastError) {
-         console.error('Error removing context menus:', browser.runtime.lastError);
-      }
+   const task = menuRebuildQueue.then(() => rebuildContextMenus(settingsToRender));
+   menuRebuildQueue = task.catch(err => {
+      console.error('Error rebuilding context menus:', err);
+   });
+   return task;
+}
 
-      const allContexts = new Set(['selection', 'image']);
-      settingsToRender.forEach(tab => {
-         if (tab.contextType) {
-            allContexts.add(tab.contextType);
+function rebuildContextMenus(settingsToRender = settingsCache) {
+   return new Promise(resolve => {
+      browser.contextMenus.removeAll(() => {
+         if (browser.runtime.lastError) {
+            console.error('Error removing context menus:', browser.runtime.lastError);
          }
-      });
-      const defaultContexts = Array.from(allContexts);
 
-      createMainMenuItem(defaultContexts);
+         const allContexts = new Set(['selection']);
+         settingsToRender.forEach(tab => {
+            if (tab.searchList.some(item => item?.active)) {
+               allContexts.add(tab.contextType || 'selection');
+            }
+         });
+         const defaultContexts = Array.from(allContexts);
 
-      settingsToRender.forEach((tab, tabIdx) => createTabMenuItems({ tab, tabIdx, defaultContexts }));
+         createMainMenuItem(defaultContexts);
 
-      // Separator
-      browser.contextMenus.create({
-         id: 'selection',
-         type: 'separator',
-         contexts: defaultContexts,
-         parentId: 'main',
-      });
+         settingsToRender.forEach((tab, tabIdx) => createTabMenuItems({ tab, tabIdx }));
 
-      // Settings menu
-      browser.contextMenus.create({
-         id: 'open-settings',
-         title: i18n('context_menu_settings') || 'Settings',
-         contexts: ['all'],
-         parentId: 'main',
+         // Separator
+         browser.contextMenus.create({
+            id: 'separator',
+            type: 'separator',
+            contexts: defaultContexts,
+            parentId: 'main',
+         });
+
+         // Settings menu
+         browser.contextMenus.create({
+            id: 'open-settings',
+            title: i18n('context_menu_settings') || 'Settings',
+            contexts: ['all'],
+            parentId: 'main',
+         });
+
+         resolve();
       });
    });
 
@@ -151,7 +197,7 @@ export function createMenu(settingsToRender = settingsCache) {
       // })
    }
 
-   function createTabMenuItems({ tab, tabIdx, defaultContexts }) {
+   function createTabMenuItems({ tab, tabIdx }) {
       const tabId = `menu-${tabIdx}`;
 
       // Straregy 1. Read each a item contextType
@@ -182,17 +228,18 @@ export function createMenu(settingsToRender = settingsCache) {
       // }
 
       // activeChildren.forEach(childProperties => browser.contextMenus.create(childProperties));
-tabId
+
       // Straregy 2. Read only the tab contextType
       const hasActiveChildren = tab.searchList.some(item => item?.active);
       if (!hasActiveChildren) return;
 
-      const itemContexts = tab.contextType ? [tab.contextType] : defaultContexts;
+      const contextType = tab.contextType || 'selection';
+      const itemContexts = [contextType];
 
       if (!tab.menuType) tab.menuType = (tab.openAll && 'openAll') || (tab.noSubmenu && 'noSubmenu'); // legacy support
 
       if (tab.menuType == 'openAll') {
-         createOpenAllMenuItem({ tabIdx, contexts: itemContexts, title: tab.tab });
+         createOpenAllMenuItem({ tabIdx, contexts: itemContexts, title: tab.tab, contextType });
          return;
       }
 
@@ -203,7 +250,7 @@ tabId
       tab.searchList.forEach((item, itemIdx) => {
          if (item?.active) {
             browser.contextMenus.create({
-               id: item.url,
+               id: JSON.stringify({ command: 'open-tab', url: item.url, tabIdx, itemIdx, contextType }),
                title: item.name || `menu-item ${itemIdx}`,
                contexts: itemContexts,
                parentId: (tab.menuType == 'noSubmenu') ? 'main' : tabId,
@@ -211,9 +258,9 @@ tabId
          }
       });
 
-      function createOpenAllMenuItem({ tabIdx, contexts, title = tab.tab }) {
+      function createOpenAllMenuItem({ tabIdx, contexts, title = tab.tab, contextType }) {
          browser.contextMenus.create({
-            id: JSON.stringify({ command: 'open-all', tabIdx }),
+            id: JSON.stringify({ command: 'open-all', tabIdx, contextType }),
             title: `${title} ${String.fromCharCode(0x25BA)}`,
             contexts,
             parentId: 'main',
@@ -231,11 +278,24 @@ tabId
    }
 }
 
-export async function initializeStorageData() {
+export async function initializeStorageData({ force = false } = {}) {
    const settings = await Storage.get() || [];
-   settingsCache = settings.filter(menuItem => menuItem.activeTab && menuItem.searchList.length);
-   createMenu(settingsCache);
+   const nextCache = settings.filter(menuItem => menuItem.activeTab && menuItem.searchList.length);
+   if (!force && JSON.stringify(nextCache) === JSON.stringify(settingsCache)) {
+      return;
+   }
+   settingsCache = nextCache;
+   await createMenu(settingsCache);
 }
 
-setupOnInstallListener();
-initializeStorageData();
+setupOnInstallListener(() => initializeStorageData({ force: true }));
+
+browser.runtime.onStartup.addListener(() => {
+   initializeStorageData({ force: true });
+});
+
+browser.storage.onChanged.addListener((_, namespace) => {
+   if (namespace === 'sync' || namespace === 'local') {
+      initializeStorageData({ force: false });
+   }
+});

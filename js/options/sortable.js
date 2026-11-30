@@ -1,15 +1,19 @@
+import { FormManager } from './form.js';
+
 export function initializeSortable() {
    document.querySelectorAll('.tabbed > label:not(:last-of-type)')
       .forEach((label, idx) => {
          label.addEventListener('dragenter', handleTabHover.bind(null, idx));
-         label.removeEventListener('dragleave', handleTabHover.bind(null, idx));
       });
 
    // function handleTabHover({ target }) {
    // const activeTab = document.getElementById(target.getAttribute('for'));
    function handleTabHover(idx) {
       const activeTab = document.getElementById(`tab-${idx}`);
-      if (activeTab) activeTab.checked = true;
+      if (activeTab && !activeTab.checked) {
+         activeTab.checked = true;
+         activeTab.dispatchEvent(new Event('change', { bubbles: true }));
+      }
    }
 
    document.body.querySelectorAll('.tabs-content > ul')
@@ -20,8 +24,12 @@ export function initializeSortable() {
             preventOnFilter: false,
             group: 'shared',
             animation: 150,
-            direction: 'horizontal',
             dragoverBubble: false,
+            onEnd(evt) {
+               if (evt.from !== evt.to || evt.oldIndex !== evt.newIndex) {
+                  FormManager.unSaveAlert();
+               }
+            },
             // ghostClass: "sortable-ghost",
             // dragClass: "sortable-dragging"
 

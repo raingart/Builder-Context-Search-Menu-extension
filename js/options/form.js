@@ -69,47 +69,42 @@ export const FormManager = {
    //    });
    // },
 
-   // Solution 1.1. with Sortable use querySelector
-   // Inside FormManager
-   saveOptions() {
+   collectSettingsFromDOM({ validate = false } = {}) {
       const newSettings = [];
       const tabsContentContainer = document.body.querySelector('.tabs-content');
+      if (!tabsContentContainer) return newSettings;
 
-      // 1. Find all tab content containers (e.g., <ul> elements with id starting "tab-")
       const tabContainers = tabsContentContainer.querySelectorAll('ul[id^="tab-"]');
+      let hasValidationError = false;
 
       tabContainers.forEach(tabContainer => {
-         const tabId = tabContainer.id; // e.g., "tab-0", "tab-1"
-         const tabIndex = parseInt(tabId.split('-')[1], 10); // Extract index
-
-         // 2. Find the tab name from the associated <label>'s #tab-name element
-         // Adapt if label[for='...'] doesn't point correctly or #tab-name is different.
-         const tabName = document.querySelector(`label[for="${tabId}"] #tab-name`).textContent.trim();
+         const tabId = tabContainer.id;
+         const tabIndex = parseInt(tabId.split('-')[1], 10);
+         const tabNameEl = document.querySelector(`label[for="${tabId}"] #tab-name`);
+         const tabName = tabNameEl ? tabNameEl.textContent.trim() : '';
 
          const currentTabData = {
             tab: tabName,
             searchList: [],
          };
 
-         // 3. Find all search rows (e.g., <li class='header'>) within the current tab container
          const rows = tabContainer.querySelectorAll('li.header');
 
          rows.forEach(row => {
-            // 4. For each row, find the inputs by specific class/name
             const nameInput = row.querySelector('input[name="name"]');
             const urlInput = row.querySelector('input[name="url"]');
             const activeCheckbox = row.querySelector('input[type="checkbox"][name="active"]');
 
             const nameValue = nameInput ? nameInput.value.trim() : '';
             const urlValue = urlInput ? urlInput.value.trim() : '';
-            const isActive = (nameValue && urlValue) && activeCheckbox ? activeCheckbox.checked : false;
+            const isActive = Boolean(nameValue && urlValue && activeCheckbox?.checked);
 
-            if (urlValue.toLowerCase().startsWith('javascript:')) {
-               alert(`Error: URL address with the protocol "JavaScript:" Not allowed for security reasons`);
+            if (validate && urlValue.toLowerCase().startsWith('javascript:')) {
+               alert('Error: URL address with the protocol "JavaScript:" Not allowed for security reasons');
+               hasValidationError = true;
                return;
             }
 
-            // Add the row only if name or URL has value (skips completely empty template rows)
             if (nameValue || urlValue) {
                currentTabData.searchList.push({
                   name: nameValue,
@@ -147,15 +142,24 @@ export const FormManager = {
          newSettings[tabIndex] = currentTabData;
       });
 
-      // return console.debug('newSettings', newSettings); // for test
+      return hasValidationError ? null : newSettings;
+   },
+
+   // Solution 1.1. with Sortable use querySelector
+   // Inside FormManager
+   async saveOptions() {
+      const newSettings = this.collectSettingsFromDOM({ validate: true });
+      if (!newSettings) return false;
 
       // Save the data and notify the background script
+      await Storage.set(newSettings);
       FormManager.settingsCache = newSettings;
-      Storage.set(newSettings);
-      browser.runtime.sendMessage({
+      await browser.runtime.sendMessage({
          action: 'new-menu',
          options: newSettings
       }).catch(err => console.error('Error sending new-menu message:', err)); // Added catch for sendMessage
+
+      return true;
    },
 
    // Solution 2. without Sortable
@@ -220,21 +224,30 @@ export const FormManager = {
    //    // }
    // },
 
-   onSave(form = required()) {
-      this.saveOptions(form);
+   async onSave(form = required()) {
+      const saved = await this.saveOptions(form);
+      if (!saved) return false;
 
       const activeTab = [...document.getElementsByName('tabs')].findIndex(e => e.checked);
       // console.debug('activeTab', activeTab);
 
       // main.updateHtmlElements({ focusTabIdx: activeTab });
       document.dispatchEvent(new CustomEvent('form-saved', {
-         detail: { focusTabIdx: activeTab }
+         detail: { focusTabIdx: activeTab >= 0 ? activeTab : 0 }
       }));
+      return true;
    },
 
    settingsCache: [],
+   isPopup: false,
 
    async init() {
+      try {
+         this.isPopup = !(await browser.tabs?.getCurrent?.());
+      } catch {
+         this.isPopup = false;
+      }
+
       try {
          // this.registerEventListeners();
          this.settingsCache = await Storage.get() || [];
@@ -285,12 +298,16 @@ export const FormManager = {
 
       _defaut() {
          setTimeout(() => {
-            this.submitBtns.forEach(e => {
-               e.textContent = i18n('opt_btn_save_settings');
-               e.removeAttribute('disabled');
-               document.body.style.cursor = '';
-            });
+            this._reset();
          }, 300); // 300ms
+      },
+
+      _reset() {
+         this.submitBtns.forEach(e => {
+            e.textContent = i18n('opt_btn_save_settings');
+            e.removeAttribute('disabled');
+            document.body.style.cursor = '';
+         });
       },
    },
 
@@ -321,7 +338,13 @@ export const FormManager = {
       // import setting
       document.getElementById('settings_import')
          ?.addEventListener('click', () => {
-            browser.runtime.openOptionsPage();
+            if (this.isPopup) {
+               if (confirm(i18n('opt_prompt_import_settings'))) {
+                  browser.runtime.openOptionsPage();
+               }
+               return;
+            }
+
             const f = document.createElement('input');
             f.type = 'file';
             // f.accept = 'application/JSON';
@@ -338,6 +361,8 @@ export const FormManager = {
                         throw new Error(validationResult.error);
                      }
                      await Storage.set(validationResult.sanitizedData);
+                     await browser.runtime.sendMessage({ action: 'refresh-menus' })
+                        .catch(err => console.error('Error sending refresh-menus message:', err));
                      alert(i18n('opt_alert_import_successfully'));
                      location.reload();
                   } catch (err) {
@@ -357,6 +382,8 @@ export const FormManager = {
          // document.forms[0].addEventListener('reset', async () => {
          if (confirm(i18n('opt_prompt_reset_settings'))) {
             await Storage.set([]);
+            await browser.runtime.sendMessage({ action: 'refresh-menus' })
+               .catch(err => console.error('Error sending refresh-menus message:', err));
             location.reload();
          }
       });

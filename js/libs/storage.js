@@ -8,6 +8,26 @@ const storageMethod = 'sync';
  */
 const Storage = (() => {
    const STORAGE_KEY = browser.runtime.getManifest().short_name || 'defaultAppName';
+   const META_KEY = `${STORAGE_KEY}__chunks`;
+   const SYNC_SINGLE_ITEM_LIMIT = 7500;
+   const SYNC_CHUNK_CHAR_LIMIT = 2500;
+
+   const splitIntoChunks = (str, maxChars) => {
+      const chunks = [];
+      let i = 0;
+      while (i < str.length) {
+         let end = Math.min(i + maxChars, str.length);
+         if (end < str.length) {
+            const code = str.charCodeAt(end - 1);
+            if (code >= 0xD800 && code <= 0xDBFF) {
+               end -= 1;
+            }
+         }
+         chunks.push(str.slice(i, end));
+         i = end;
+      }
+      return chunks;
+   };
 
    /**
     * Validates and retrieves storage area.
@@ -44,7 +64,38 @@ const Storage = (() => {
          return Promise.reject(new Error('Storage.set: Data is undefined.'));
       }
       try {
-         await getStorageArea(storageType).set({ [STORAGE_KEY]: data });
+         const area = getStorageArea(storageType);
+         const metaResult = await area.get(META_KEY);
+         const prevChunkCount = Number.isInteger(metaResult[META_KEY]) ? metaResult[META_KEY] : 0;
+
+         const serialized = JSON.stringify(data);
+         const byteLength = new TextEncoder().encode(serialized).length + STORAGE_KEY.length;
+
+         if (storageType !== 'sync' || byteLength <= SYNC_SINGLE_ITEM_LIMIT) {
+            await area.set({ [STORAGE_KEY]: data });
+            if (prevChunkCount > 0) {
+               const keysToRemove = [META_KEY];
+               for (let i = 0; i < prevChunkCount; i++) {
+                  keysToRemove.push(`${STORAGE_KEY}__chunk_${i}`);
+               }
+               await area.remove(keysToRemove);
+            }
+            return;
+         }
+
+         const chunks = splitIntoChunks(serialized, SYNC_CHUNK_CHAR_LIMIT);
+         const payload = { [META_KEY]: chunks.length };
+         chunks.forEach((chunk, idx) => {
+            payload[`${STORAGE_KEY}__chunk_${idx}`] = chunk;
+         });
+
+         await area.set(payload);
+
+         const keysToRemove = [STORAGE_KEY];
+         for (let i = chunks.length; i < prevChunkCount; i++) {
+            keysToRemove.push(`${STORAGE_KEY}__chunk_${i}`);
+         }
+         await area.remove(keysToRemove);
       } catch (error) {
          handleError('set', error);
       }
@@ -57,7 +108,17 @@ const Storage = (() => {
     */
    const get = async (storageType = storageMethod) => {
       try {
-         const result = await getStorageArea(storageType).get(STORAGE_KEY);
+         const area = getStorageArea(storageType);
+         const result = await area.get([STORAGE_KEY, META_KEY]);
+         const chunkCount = result[META_KEY];
+
+         if (Number.isInteger(chunkCount) && chunkCount > 0) {
+            const chunkKeys = Array.from({ length: chunkCount }, (_, i) => `${STORAGE_KEY}__chunk_${i}`);
+            const chunkResult = await area.get(chunkKeys);
+            const joined = chunkKeys.map(key => chunkResult[key] ?? '').join('');
+            return JSON.parse(joined);
+         }
+
          return result[STORAGE_KEY];
       } catch (error) {
          handleError('get', error);
